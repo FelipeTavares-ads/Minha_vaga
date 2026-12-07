@@ -1,0 +1,13 @@
+{
+  "name": "servico-rotas",
+  "version": "1.0.0",
+  "description": "Microsserviço Rotas - rotas, veículos e viagens",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

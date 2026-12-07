@@ -1,0 +1,93 @@
+name: minha-vaga
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-minhavaga}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-minhavaga123}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-minhavaga}"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-minhavaga}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-minhavaga123}
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "15672:15672" # painel de administração: http://localhost:15672
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  rotas:
+    build: ./servicos/rotas
+    environment:
+      SERVICE_NAME: rotas
+      PORT: 3001
+      DATABASE_URL: postgres://${POSTGRES_USER:-minhavaga}:${POSTGRES_PASSWORD:-minhavaga123}@postgres:5432/rotas_db
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  reservas:
+    build: ./servicos/reservas
+    environment:
+      SERVICE_NAME: reservas
+      PORT: 3002
+      DATABASE_URL: postgres://${POSTGRES_USER:-minhavaga}:${POSTGRES_PASSWORD:-minhavaga123}@postgres:5432/reservas_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-minhavaga}:${RABBITMQ_PASSWORD:-minhavaga123}@rabbitmq:5672
+      ROTAS_URL: http://rotas:3001
+      ROTAS_TIMEOUT_MS: 3000
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: unless-stopped
+
+  avisos:
+    build: ./servicos/avisos
+    environment:
+      SERVICE_NAME: avisos
+      PORT: 3003
+      DATABASE_URL: postgres://${POSTGRES_USER:-minhavaga}:${POSTGRES_PASSWORD:-minhavaga123}@postgres:5432/avisos_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-minhavaga}:${RABBITMQ_PASSWORD:-minhavaga123}@rabbitmq:5672
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    depends_on:
+      - rotas
+      - reservas
+      - avisos
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  rabbitdata:

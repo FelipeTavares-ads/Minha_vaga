@@ -1,0 +1,14 @@
+{
+  "name": "servico-reservas",
+  "version": "1.0.0",
+  "description": "Microsserviço Reservas - reservas de assentos e concorrência",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "amqplib": "^0.10.5"
+  }
+}

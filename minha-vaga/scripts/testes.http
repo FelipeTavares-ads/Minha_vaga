@@ -1,0 +1,45 @@
+### Requisições para testar (extensão "REST Client" do VS Code, ou copie para o Postman/Insomnia)
+@gw = http://localhost:8080
+
+### Saúde dos serviços
+GET {{gw}}/api/rotas/health
+###
+GET {{gw}}/api/reservas/health
+###
+GET {{gw}}/api/avisos/health
+
+### Listar viagens (serviço Rotas)
+GET {{gw}}/api/rotas/viagens
+
+### Criar reserva (Reservas consulta Rotas por HTTP e publica AssentoReservado)
+POST {{gw}}/api/reservas/reservas
+Content-Type: application/json
+
+{ "viagemId": 1, "assento": 5, "passageiro": "Felipe Tavares" }
+
+### Mesmo assento de novo -> 409 Conflict
+POST {{gw}}/api/reservas/reservas
+Content-Type: application/json
+
+{ "viagemId": 1, "assento": 5, "passageiro": "Anderson Cardim" }
+
+### Viagem inexistente -> 404
+POST {{gw}}/api/reservas/reservas
+Content-Type: application/json
+
+{ "viagemId": 999, "assento": 1, "passageiro": "Cleiton" }
+
+### Viagem encerrada -> 422
+POST {{gw}}/api/reservas/reservas
+Content-Type: application/json
+
+{ "viagemId": 4, "assento": 1, "passageiro": "Cleiton" }
+
+### Histórico de reservas de um passageiro
+GET {{gw}}/api/reservas/reservas?passageiro=Felipe Tavares
+
+### Avisos processados (serviço Avisos)
+GET {{gw}}/api/avisos/avisos?passageiro=Felipe Tavares
+
+### Cancelar reserva (troque o id)
+DELETE {{gw}}/api/reservas/reservas/1
