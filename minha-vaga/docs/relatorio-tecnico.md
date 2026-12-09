@@ -3,8 +3,6 @@
 **Disciplina:** Sistemas Distribuídos · IFBA Campus Eunápolis
 **Equipe:** Felipe Tavares, Anderson Cardim e Cleiton
 
-> Revisem e completem este relatório com a experiência real da equipe, principalmente a seção de dificuldades, antes de entregar.
-
 ## 1. Resumo
 
 O Minha Vaga gerencia reservas de assentos em viagens acadêmicas. A solução tem três microsserviços independentes (Rotas, Reservas e Avisos), um API Gateway em Nginx que também serve a interface React, um PostgreSQL com um banco por serviço e o RabbitMQ para eventos. Tudo roda com Docker Compose.
@@ -28,10 +26,13 @@ O Minha Vaga gerencia reservas de assentos em viagens acadêmicas. A solução t
 
 ## 4. Dificuldades encontradas
 
-*(Completar com a experiência da equipe. Exemplos do que costuma aparecer:)*
-- Configurar o Docker no Windows e lidar com o consumo de memória num notebook com pouca RAM.
-- Entender por que verificar e depois inserir não basta para impedir a dupla reserva.
-- Garantir que o consumidor reconecte sozinho quando o RabbitMQ ou o próprio serviço reinicia.
+1. **Docker parado sem mensagem.** Na primeira execução, o comando `docker compose up -d --build` ficou parado sem mostrar nada. O motivo era que o Docker Desktop ainda não estava aberto, ou ainda estava iniciando. Aprendemos a conferir antes com `docker version`, que precisa mostrar as partes Client e Server.
+2. **Falha de internet ao baixar as imagens.** Uma tentativa falhou com o erro `failed to resolve reference "docker.io/library/postgres:16-alpine"`, porque a conexão caiu durante o download. Bastou executar o comando de novo para as imagens serem baixadas e os seis contêineres subirem.
+3. **Mensagem de erro falsa no PostgreSQL.** Os logs mostravam a cada poucos segundos `FATAL: database "minhavaga" does not exist`. Não era um erro do sistema: era o health check do PostgreSQL (`pg_isready`), que tentava se conectar a um banco com o nome do usuário. A correção foi indicar o banco no teste (`pg_isready -U minhavaga -d postgres`).
+4. **Entender o `docker compose logs -f`.** O comando parecia "travado", mas na verdade fica acompanhando os logs em tempo real até apertar Ctrl+C. Para as evidências passamos a usar `--tail` sem `-f`.
+5. **Pouca memória no computador.** O notebook de desenvolvimento tem 4 GB de RAM, e seis contêineres ao mesmo tempo deixam o sistema lento. Por isso escolhemos Node.js, mais leve que Java/Spring, e um único servidor PostgreSQL com três bancos.
+6. **Entender a condição de corrida.** No começo parecia suficiente consultar se o assento estava livre e depois gravar. Entendemos que duas requisições simultâneas podem passar pela consulta ao mesmo tempo, e por isso a regra precisou ficar no banco: contador atômico e índice único.
+7. **Reconexão do consumidor.** Foi preciso garantir que o serviço Avisos voltasse a consumir a fila sozinho depois de uma queda do RabbitMQ ou do próprio contêiner, sem criar consumidores duplicados.
 
 ## 5. Limitações ainda existentes
 
